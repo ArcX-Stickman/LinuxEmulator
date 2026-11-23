@@ -66,6 +66,10 @@
   .seg { display:flex; } .seg button { flex:1; border-radius:0; } .seg button:first-child { border-radius:6px 0 0 6px; } .seg button:last-child { border-radius:0 6px 6px 0; }
   .seg button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
   .setrow { display:flex; gap:8px; align-items:center; }
+  .downnote { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.82); display:flex; align-items:center; justify-content:center; }
+  .downnote[hidden] { display:none; }
+  .downnote > div { max-width:460px; background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:22px 26px; }
+  .downnote h2 { margin:0 0 8px; } .downnote .dim { color:var(--dim); font-size:12px; }
   .ping { font-size:12px; font-variant-numeric:tabular-nums; min-width:62px; }
   .ping.ok { color:var(--good); } .ping.meh { color:#f0b429; } .ping.bad { color:var(--bad); }
   select { background:#21262d; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:4px 6px; font:inherit; }
@@ -89,6 +93,14 @@
   <span class="sp"></span>{% if turbo_ok %}<a class="navbtn turbo" href="/turbo">🚀 Try Turbo (beta)</a>{% else %}<span class="navbtn off" title="Turbo needs ffmpeg: sudo apt-get install -y ffmpeg, then restart the site">🚀 Turbo (needs ffmpeg)</span>{% endif %}
   {% endif %}
 </header>
+<div id="downNote" class="downnote" hidden>
+  <div><h2>⏸ Your Codespace stopped</h2>
+  <p>The site can't reach it. Usually it timed out (GitHub stops idle Codespaces) or your free hours ran out.</p>
+  <ol><li>Open <a href="https://github.com/codespaces" target="_blank">github.com/codespaces</a> and start it again</li>
+  <li>In its terminal: <code>cd /workspaces/* &amp;&amp; SCREEN=960x540 bash start-exe.sh</code></li>
+  <li>Then refresh this page</li></ol>
+  <p class="dim">This page checks every 2 seconds and continues automatically if the Codespace comes back.</p></div>
+</div>
 <main>
   <aside>
     <div class="card">
@@ -380,11 +392,21 @@ setInterval(() => {
   tFrames = 0; tBytes = 0;
 }, 1000);
 {% endif %}
-// Ping meter: median of the last 5 round trips
+// Ping meter: median of the last 5 round trips. Also notices when the Codespace has stopped.
 const pings = [];
+let pingFails = 0;
+function codespaceDown(down){
+  const el = $("downNote");
+  if (down && el.hidden) el.hidden = false;
+  if (!down && !el.hidden) { el.hidden = true; if (TURBO) reloadScreen(); }
+}
 setInterval(async () => {
   const t = performance.now();
-  try { await fetch("/api/ping", {cache:"no-store"}); } catch { return; }
+  try {
+    const r = await fetch("/api/ping", { cache: "no-store", signal: AbortSignal.timeout(4000) });
+    if (!r.ok || !(await r.json()).ok) throw new Error("not ok");
+  } catch { if (++pingFails >= 5) codespaceDown(true); return; }   // ~10 s of silence
+  pingFails = 0; codespaceDown(false);
   pings.push(performance.now() - t); if (pings.length > 5) pings.shift();
   const ms = Math.round([...pings].sort((a,b) => a-b)[pings.length >> 1]);
   const el = $("ping"); el.textContent = "📶 " + ms + " ms";

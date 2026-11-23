@@ -181,6 +181,8 @@ def install_file(tmp: Path, name: str):
         raise ValueError("Upload a .exe or a .zip of the game folder")
 
 
+import awake
+awake.start()
 from library import Library
 LIB = Library(GAMES_DIR, install_file)
 

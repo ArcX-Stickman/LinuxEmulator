@@ -75,6 +75,19 @@ video stream** instead of VNC screenshots. The classic page stays exactly as it 
 - **Needs** Chrome or Edge 94+ and `ffmpeg` (`sudo apt-get install -y ffmpeg`, already in the devcontainer).
 - Mouse and keyboard work directly on the video. Click it first, then type. 🎮 Game mode works too.
 
+## ⏸ Codespace stopping by itself
+
+GitHub stops a Codespace after its **idle timeout** (30 min by default), and playing through the
+website doesn't count as activity. So:
+
+- **While you're playing** (keys/mouse in the game in the last 20 min), the site prints a short
+  "keeping Codespace awake" line to its terminal every 4 minutes, and GitHub counts terminal output
+  as activity. A forgotten open tab sends no input, so it won't burn your free hours.
+- **If it stops anyway**, the page shows **⏸ Your Codespace stopped** with what to do, instead of
+  reconnecting forever. Out-of-free-hours stops look the same.
+- **Longer timeout:** GitHub → Settings → Codespaces → Default idle timeout (up to 240 minutes).
+  It applies to Codespaces created after the change.
+
 ## ⚡ Reducing lag
 
 - **📶 ping meter** (top of the screen): the round trip to your Codespace. Under 60 ms means distance

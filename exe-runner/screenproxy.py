@@ -12,6 +12,8 @@ import threading
 
 from flask import send_from_directory
 
+import awake
+
 NOVNC_DIR = os.environ.get("NOVNC_DIR", "/usr/share/novnc")
 
 
@@ -53,6 +55,8 @@ def register(app, sock, vnc_port):
                 data = ws.receive(timeout=1)
                 if data is None:
                     continue
+                if isinstance(data, bytes) and data[:1] in (b"\x04", b"\x05"):
+                    awake.mark()          # a key press or mouse event from the player
                 tcp.sendall(data if isinstance(data, bytes) else data.encode())
         except Exception:
             pass

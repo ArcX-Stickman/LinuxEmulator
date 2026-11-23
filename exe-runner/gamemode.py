@@ -14,6 +14,8 @@ Messages from the browser (JSON):
 """
 import json
 
+import awake as _awake
+
 from Xlib import X, XK, display as xdisplay
 from Xlib.ext import xtest
 
@@ -60,6 +62,7 @@ class Injector:
 
     def handle(self, msg):
         t = msg.get("t")
+        _awake.mark()
         if t == "m":
             dx, dy = int(msg.get("x", 0)), int(msg.get("y", 0))
             if dx or dy:
