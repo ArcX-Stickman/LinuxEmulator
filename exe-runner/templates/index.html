@@ -49,6 +49,8 @@
   .beta { font-size:11px; background:#ff7a1a; color:#fff; padding:2px 6px; border-radius:5px; vertical-align:middle; letter-spacing:.05em; }
   .navbtn { padding:6px 12px; border-radius:7px; border:1px solid var(--line); color:var(--text); text-decoration:none; background:#21262d; font-size:13px; }
   .navbtn.turbo { background:linear-gradient(90deg,#ff7a1a,#e8457a); border-color:#ff7a1a; color:#fff; font-weight:600; }
+  .navbtn.audio { background:#1f6feb; border-color:#1f6feb; color:#fff; }
+  header .navbtn + .navbtn { margin-left:6px; }
   .navbtn.off { opacity:.5; cursor:not-allowed; }
   #video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; outline:none; background:#000; }
   #turboMsg { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); color:#ddd; text-align:center; max-width:80%; }
@@ -76,9 +78,12 @@
 </head>
 <body>
 <header>
-  {% if turbo %}<h1>🚀 EXE Runner <span class="beta">TURBO beta</span></h1>
+  {% if audio %}<h1>🔊 EXE Runner <span class="beta">TURBO + AUDIO beta</span></h1>
+  <span class="tag">Turbo video plus the game's sound. Experimental: uses a bit more CPU</span>
+  <span class="sp"></span><a class="navbtn" href="/turbo">← Turbo (no sound)</a><a class="navbtn" href="/">Classic</a>
+  {% elif turbo %}<h1>🚀 EXE Runner <span class="beta">TURBO beta</span></h1>
   <span class="tag">H.264 video stream: smoother, decoded by your computer's video chip</span>
-  <span class="sp"></span><a class="navbtn" href="/">← Classic page</a>
+  <span class="sp"></span><a class="navbtn audio" href="/turbo/audio" title="Separate beta: Turbo with the game's sound">🔊 Try Audio mode (beta)</a><a class="navbtn" href="/">← Classic page</a>
   {% else %}<h1>🪟 EXE Runner</h1>
   <span class="tag">Windows games via Wine, streamed to your browser</span>
   <span class="sp"></span>{% if turbo_ok %}<a class="navbtn turbo" href="/turbo">🚀 Try Turbo (beta)</a>{% else %}<span class="navbtn off" title="Turbo needs ffmpeg: sudo apt-get install -y ffmpeg, then restart the site">🚀 Turbo (needs ffmpeg)</span>{% endif %}
@@ -98,6 +103,11 @@
       <h2>Games</h2>
       <ul id="list"><li><span class="n"><small>Nothing uploaded yet</small></span></li></ul>
     </div>
+    {% if audio %}<div class="card" id="audioCard">
+      <h2>🔊 Audio system <span class="beta">beta</span></h2>
+      <div id="audioState" class="libnote">Checking…</div>
+      <button id="audioSys" onclick="toggleAudioSystem()">…</button>
+    </div>{% endif %}
     <div class="card">
       <h2>🧩 Apps</h2>
       <ul id="apps"></ul>
@@ -116,8 +126,8 @@
   <section class="screen">
     <div class="bar">
       <span id="status">Idle</span><span class="sp"></span>
-      {% if turbo %}<span class="sound"><button id="sndBtn" onclick="toggleAudio()" title="Stream the game's sound">🔇 Sound</button><input id="vol" type="range" min="0" max="1" step="0.05" title="Volume"></span>
-      <span id="tstats" class="ping" title="Frames per second arriving, bandwidth, and whether your video chip (hardware) is decoding">🎞 connecting…</span>{% endif %}
+      {% if audio %}<span class="sound"><button id="sndBtn" onclick="toggleAudio()" title="Stream the game's sound">🔇 Sound</button><input id="vol" type="range" min="0" max="1" step="0.05" title="Volume"></span>{% endif %}
+      {% if turbo %}<span id="tstats" class="ping" title="Frames per second arriving, bandwidth, and whether your video chip (hardware) is decoding">🎞 connecting…</span>{% endif %}
       <span id="ping" class="ping" title="Round trip to the Codespace. Under ~60 ms means distance isn't your lag.">📶 –</span>
       <select id="quality" title="Stream quality. Lower = smoother but blurrier.">
         <option value="fast">⚡ Fast</option><option value="balanced">⚖ Balanced</option><option value="sharp">🔍 Sharp</option>{% if turbo %}<option value="smooth60" title="Twice the frames. Only helps if the game itself runs above 30 FPS; uses more Codespace CPU and Wi-Fi">🏎 60 FPS</option><option value="custom">⚙ Custom</option>{% endif %}
@@ -279,6 +289,7 @@ function reloadScreen(){
   };
 }
 
+{% if audio %}
 // ---------- 🔊 Game audio: Opus packets -> AudioDecoder -> Web Audio ----------
 const AUDIO_BUFFER = 0.04;      // 40 ms cushion so Wi-Fi hiccups don't cause crackles
 let audioGaps = 0;
@@ -325,6 +336,7 @@ function stopAudio(){
   if (adec) { try { adec.close(); } catch {} adec = null; }
 }
 function toggleAudio(){
+  if (!audioOn && !audioSysOn) { setMsg("Turn the sound system on first (left panel)."); return; }
   if (audioOn) stopAudio(); else audioOn = startAudio();
   $("sndBtn").textContent = audioOn ? "🔊 Sound" : "🔇 Sound";
   $("sndBtn").classList.toggle("on", audioOn);
@@ -337,6 +349,28 @@ try { if (localStorage.getItem("audio") === "1") {
   document.addEventListener("pointerdown", resume, { once: true, capture: true });
   document.addEventListener("keydown", resume, { once: true, capture: true });
 } } catch {}
+// ---- sound system (PulseAudio) on/off: only runs while you want sound ----
+let audioSysOn = false;
+async function loadAudioSys(){
+  try { const j = await api("/api/audio/status"); audioSysOn = j.running; } catch { return; }
+  $("audioState").innerHTML = audioSysOn
+    ? "On. Games started <b>after</b> turning it on can be heard; restart any game that was already open."
+    : "Off. Turn it on to hear games (uses a little extra CPU: games do their audio work).";
+  $("audioSys").textContent = audioSysOn ? "Turn sound system off" : "Turn sound system on";
+  $("audioSys").className = audioSysOn ? "danger" : "primary";
+  $("sndBtn").disabled = !audioSysOn;
+  $("sndBtn").title = audioSysOn ? "Stream the game's sound" : "Turn the sound system on first (left panel)";
+}
+async function toggleAudioSystem(){
+  $("audioSys").disabled = true;
+  try { await api(audioSysOn ? "/api/audio/stop" : "/api/audio/start", {}); } catch(e){ setMsg(e.message); }
+  if (audioSysOn && audioOn) toggleAudio();
+  $("audioSys").disabled = false; loadAudioSys();
+}
+loadAudioSys(); setInterval(loadAudioSys, 5000);
+{% else %}
+let aws = null, audioGaps = 0;   // no sound on this page (see Turbo + Audio beta)
+{% endif %}
 setInterval(() => {
   // 🎮 = how often the game redraws on the server; 🎞 = frames reaching you. If 🎮 is low, the GAME is the bottleneck.
   const g = gameFps === null ? "" : `🎮 ${gameFps > vfps ? vfps + "+" : gameFps} · `;

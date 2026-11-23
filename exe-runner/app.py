@@ -105,14 +105,45 @@ def stop_game():
 @app.route("/")
 def index():
     return render_template("index.html", vnc_port=VNC_PORT, game_mode=GAME_MODE, same_port=SAME_PORT_SCREEN,
-                           turbo=False, turbo_ok=TURBO)
+                           turbo=False, turbo_ok=TURBO, audio=False)
+
+
+@app.route("/turbo/audio")
+def turbo_audio_page():
+    """Separate beta: Turbo plus the game's sound."""
+    return render_template("index.html", vnc_port=VNC_PORT, game_mode=GAME_MODE, same_port=SAME_PORT_SCREEN,
+                           turbo=True, turbo_ok=TURBO, audio=True)
+
+
+def _audio_running():
+    return subprocess.run(["pactl", "info"], capture_output=True).returncode == 0 if shutil.which("pactl") else False
+
+
+@app.route("/api/audio/status")
+def audio_status():
+    return jsonify(running=_audio_running(), installed=shutil.which("pulseaudio") is not None)
+
+
+@app.route("/api/audio/<action>", methods=["POST"])
+def audio_control(action):
+    if action == "start":
+        if not shutil.which("pulseaudio"):
+            return jsonify(error="pulseaudio isn't installed: sudo apt-get install -y pulseaudio pulseaudio-utils"), 400
+        subprocess.run(["bash", str(Path(__file__).resolve().parent.parent / "scripts" / "start-audio.sh")],
+                       env=dict(os.environ, SOUND="1"), capture_output=True, timeout=30)
+    elif action == "stop":
+        subprocess.run(["pulseaudio", "--kill"], capture_output=True)
+        subprocess.run(["pkill", "-f", "client-name=gamerunner-keepalive"], capture_output=True)
+    else:
+        return jsonify(error="bad action"), 400
+    return jsonify(ok=True, running=_audio_running())
 
 
 @app.route("/turbo")
 def turbo_page():
     """Beta page: same site, but the screen is an H.264 video stream instead of VNC."""
     return render_template("index.html", vnc_port=VNC_PORT, game_mode=GAME_MODE, same_port=SAME_PORT_SCREEN,
-                           turbo=True, turbo_ok=TURBO)
+                           turbo=True, turbo_ok=TURBO, audio=False)
 
 
 @app.route("/api/games")

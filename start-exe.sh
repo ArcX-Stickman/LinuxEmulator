@@ -3,7 +3,8 @@
 cd "$(dirname "$0")"
 # Smaller screen = less to draw and stream = smoother. e.g.  SCREEN=960x540 bash start-exe.sh
 bash scripts/start-display.sh 1 5901 6080 ${SCREEN:-1280x720}
-bash scripts/start-audio.sh
+# Sound is a separate beta (Turbo + Audio page). Start it now with: SOUND=1 bash start-exe.sh
+[ "${SOUND:-0}" = "1" ] && bash scripts/start-audio.sh
 export WINEPREFIX=${WINEPREFIX:-$HOME/.wine}
 if [ ! -d "$WINEPREFIX" ]; then
   echo "First run: setting up Wine (takes ~1 minute)..."

@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Virtual sound card: a fake speaker ("game") that every app plays into.
 # The site records its "monitor" (what's playing) and streams it to the Turbo page.
-[ "${SOUND:-1}" = "0" ] && { echo "  Sound off (SOUND=0): games skip audio work entirely"; exit 0; }
 command -v pulseaudio >/dev/null || { echo "  (no pulseaudio: sound off. Fix: sudo apt-get install -y pulseaudio)"; exit 0; }
 if ! pactl info >/dev/null 2>&1; then
   # --realtime=no --high-priority=no: don't let the sound server outrank the game for CPU

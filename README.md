@@ -57,12 +57,11 @@ video stream** instead of VNC screenshots. The classic page stays exactly as it 
 - **🎮 game FPS meter** in the stats bar: how often the game actually redraws on the Codespace.
   If 🎮 is lower than 🎞, the *game* is the bottleneck (lower in-game settings or use a bigger
   Codespace), not the stream.
-- **🔊 Sound** button: streams the game's audio (Opus, ~0.1 Mbps). Click it once (browsers block sound
-  until you interact), then it switches itself on next time. Measured about 120–180 ms from a sound
-  playing on the Codespace to your speakers, plus your Wi-Fi ping. Needs `pulseaudio` (in the
-  devcontainer; otherwise `sudo apt-get install -y pulseaudio pulseaudio-utils`).
-- **Laggy with sound?** Start with `SOUND=0 bash start-exe.sh`. With no sound card, games skip their
-  audio work entirely, which frees a bit of CPU on small Codespaces.
+- **🔊 Audio mode (beta)** is a separate page: click **🔊 Try Audio mode (beta)** on the Turbo page
+  (or open `/turbo/audio`). The sound system is **off by default**, so plain Turbo doesn't pay its CPU
+  cost. On the Audio page, turn the sound system on in the left panel, then click **🔊 Sound**.
+  Games started *after* turning it on can be heard. About 120–180 ms from game to speakers.
+  To have it on from the start: `SOUND=1 bash start-exe.sh`.
 - **⚠ reconnects** appears in the stats bar if the stream had to reconnect. It should stay at 0;
   if it climbs, your network or the Codespace is dropping connections.
 - **⚙ Stream** button: pick your own resolution (16:9 only: 360p to 1080p), frame rate (24/30/60) and
