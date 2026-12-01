@@ -11,7 +11,7 @@ import subprocess
 import zipfile
 from pathlib import Path
 
-from flask import Flask, jsonify, render_template, request
+from flask import Flask, jsonify, redirect, render_template, request
 from werkzeug.utils import secure_filename
 
 GAMES_DIR = Path(os.environ.get("EXE_GAMES_DIR", Path.home() / "exe-games"))
@@ -102,17 +102,47 @@ def stop_game():
     current["proc"], current["exe"] = None, None
 
 
+# ---------- pages (modes) ----------
+#   /            Turbo        default: H.264 video stream, 60 FPS, simple presets
+#   /plus        Turbo+       everything customizable: presets, resolutions, FPS cap / uncapped
+#   /plus/audio  Turbo+ Audio Turbo+ with the game's sound (beta)
+#   /classic     Classic      the original VNC page (fallback)
+def _page(mode):
+    turbo = mode != "classic" and TURBO
+    return render_template("index.html", vnc_port=VNC_PORT, game_mode=GAME_MODE, same_port=SAME_PORT_SCREEN,
+                           mode=mode if turbo or mode == "classic" else "classic",
+                           turbo=turbo, plus=turbo and mode in ("plus", "audio"), audio=turbo and mode == "audio",
+                           turbo_ok=TURBO, wanted=mode)
+
+
 @app.route("/")
 def index():
-    return render_template("index.html", vnc_port=VNC_PORT, game_mode=GAME_MODE, same_port=SAME_PORT_SCREEN,
-                           turbo=False, turbo_ok=TURBO, audio=False)
+    return _page("turbo")
+
+
+@app.route("/plus")
+def plus_page():
+    return _page("plus")
+
+
+@app.route("/plus/audio")
+def plus_audio_page():
+    return _page("audio")
+
+
+@app.route("/classic")
+def classic_page():
+    return _page("classic")
+
+
+@app.route("/turbo")
+def old_turbo():
+    return redirect("/")
 
 
 @app.route("/turbo/audio")
-def turbo_audio_page():
-    """Separate beta: Turbo plus the game's sound."""
-    return render_template("index.html", vnc_port=VNC_PORT, game_mode=GAME_MODE, same_port=SAME_PORT_SCREEN,
-                           turbo=True, turbo_ok=TURBO, audio=True)
+def old_turbo_audio():
+    return redirect("/plus/audio")
 
 
 def _audio_running():
@@ -137,13 +167,6 @@ def audio_control(action):
     else:
         return jsonify(error="bad action"), 400
     return jsonify(ok=True, running=_audio_running())
-
-
-@app.route("/turbo")
-def turbo_page():
-    """Beta page: same site, but the screen is an H.264 video stream instead of VNC."""
-    return render_template("index.html", vnc_port=VNC_PORT, game_mode=GAME_MODE, same_port=SAME_PORT_SCREEN,
-                           turbo=True, turbo_ok=TURBO, audio=False)
 
 
 @app.route("/api/games")

@@ -270,10 +270,10 @@ def register(app, sock, display):
     def turbo_ws(ws):
         from flask import request
         try:
-            fps = max(10, min(60, int(request.args.get("fps", 30))))
-            kbps = max(300, min(8000, int(request.args.get("kbps", 2500))))
+            fps = max(10, min(144, int(request.args.get("fps", 60))))       # 144 = "uncapped"
+            kbps = max(300, min(12000, int(request.args.get("kbps", 4500))))
         except ValueError:
-            fps, kbps = 30, 2500
+            fps, kbps = 60, 4500
         _no_delay(ws)
         viewer = Viewer(ws)
         try:

@@ -51,6 +51,14 @@
   .navbtn.turbo { background:linear-gradient(90deg,#ff7a1a,#e8457a); border-color:#ff7a1a; color:#fff; font-weight:600; }
   .navbtn.audio { background:#1f6feb; border-color:#1f6feb; color:#fff; }
   header .navbtn + .navbtn { margin-left:6px; }
+  .modename { font-weight:600; }
+  nav.modes { display:flex; gap:4px; background:#0b0f14; border:1px solid var(--line); border-radius:9px; padding:3px; }
+  nav.modes a, nav.modes span { padding:5px 11px; border-radius:6px; color:var(--dim); text-decoration:none; font-size:13px; white-space:nowrap; }
+  nav.modes a:hover { color:var(--text); background:#161b22; }
+  nav.modes a.on { background:var(--accent); color:#fff; }
+  nav.modes span.off { opacity:.4; cursor:not-allowed; }
+  nav.modes small { font-size:10px; opacity:.8; }
+  .fallback { background:#3b2e05; color:#f0d58a; padding:8px 16px; font-size:13px; }
   .navbtn.off { opacity:.5; cursor:not-allowed; }
   #video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; outline:none; background:#000; }
   #turboMsg { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); color:#ddd; text-align:center; max-width:80%; }
@@ -65,6 +73,8 @@
   .setpanel input[type=range] { width:100%; }
   .seg { display:flex; } .seg button { flex:1; border-radius:0; } .seg button:first-child { border-radius:6px 0 0 6px; } .seg button:last-child { border-radius:0 6px 6px 0; }
   .seg button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .chk { display:flex; align-items:center; gap:6px; font-size:12px; } .chk input { width:auto; }
+  .setpanel input[type=range]:disabled { opacity:.4; }
   .setrow { display:flex; gap:8px; align-items:center; }
   .downnote { position:fixed; inset:0; z-index:50; background:rgba(0,0,0,.82); display:flex; align-items:center; justify-content:center; }
   .downnote[hidden] { display:none; }
@@ -82,16 +92,20 @@
 </head>
 <body>
 <header>
-  {% if audio %}<h1>🔊 EXE Runner <span class="beta">TURBO + AUDIO beta</span></h1>
-  <span class="tag">Turbo video plus the game's sound. Experimental: uses a bit more CPU</span>
-  <span class="sp"></span><a class="navbtn" href="/turbo">← Turbo (no sound)</a><a class="navbtn" href="/">Classic</a>
-  {% elif turbo %}<h1>🚀 EXE Runner <span class="beta">TURBO beta</span></h1>
-  <span class="tag">H.264 video stream: smoother, decoded by your computer's video chip</span>
-  <span class="sp"></span><a class="navbtn audio" href="/turbo/audio" title="Separate beta: Turbo with the game's sound">🔊 Try Audio mode (beta)</a><a class="navbtn" href="/">← Classic page</a>
-  {% else %}<h1>🪟 EXE Runner</h1>
-  <span class="tag">Windows games via Wine, streamed to your browser</span>
-  <span class="sp"></span>{% if turbo_ok %}<a class="navbtn turbo" href="/turbo">🚀 Try Turbo (beta)</a>{% else %}<span class="navbtn off" title="Turbo needs ffmpeg: sudo apt-get install -y ffmpeg, then restart the site">🚀 Turbo (needs ffmpeg)</span>{% endif %}
-  {% endif %}
+  {% set titles = {"turbo": ("🚀", "Turbo", "Smooth H.264 video stream, decoded by your computer's video chip"),
+                    "plus": ("⚡", "Turbo+", "Turbo with everything adjustable: presets, resolution, FPS cap or uncapped"),
+                    "audio": ("🔊", "Turbo+ Audio", "Turbo+ with the game's sound. Experimental: uses a bit more CPU"),
+                    "classic": ("🪟", "Classic", "The original page (VNC). Use it if Turbo doesn't work for you")} %}
+  {% set t = titles[mode] %}
+  <h1>{{ t[0] }} EXE Runner <span class="modename">{{ t[1] }}</span>{% if mode == "audio" %} <span class="beta">beta</span>{% endif %}</h1>
+  <span class="tag">{{ t[2] }}</span>
+  <span class="sp"></span>
+  <nav class="modes">
+    {% for m, href, label in [("turbo", "/", "🚀 Turbo"), ("plus", "/plus", "⚡ Turbo+"), ("audio", "/plus/audio", "🔊 Turbo+ Audio"), ("classic", "/classic", "🪟 Classic")] %}
+      {% if m != "classic" and not turbo_ok %}<span class="off" title="Needs ffmpeg and flask-sock: sudo apt-get install -y ffmpeg && pip install flask-sock python-xlib, then restart the site">{{ label }}</span>
+      {% else %}<a href="{{ href }}" class="{{ 'on' if m == mode else '' }}">{{ label }}{% if m == "audio" %} <small>beta</small>{% endif %}</a>{% endif %}
+    {% endfor %}
+  </nav>
 </header>
 <div id="downNote" class="downnote" hidden>
   <div><h2>⏸ Your Codespace stopped</h2>
@@ -101,6 +115,7 @@
   <li>Then refresh this page</li></ol>
   <p class="dim">This page checks every 2 seconds and continues automatically if the Codespace comes back.</p></div>
 </div>
+{% if wanted != mode %}<div class="fallback">Turbo modes need <b>ffmpeg</b> and <b>flask-sock</b>, so you're on the Classic page. Fix: <code>sudo apt-get install -y ffmpeg &amp;&amp; pip install flask-sock python-xlib</code>, then restart the site.</div>{% endif %}
 <main>
   <aside>
     <div class="card">
@@ -141,17 +156,20 @@
       {% if audio %}<span class="sound"><button id="sndBtn" onclick="toggleAudio()" title="Stream the game's sound">🔇 Sound</button><input id="vol" type="range" min="0" max="1" step="0.05" title="Volume"></span>{% endif %}
       {% if turbo %}<span id="tstats" class="ping" title="Frames per second arriving, bandwidth, and whether your video chip (hardware) is decoding">🎞 connecting…</span>{% endif %}
       <span id="ping" class="ping" title="Round trip to the Codespace. Under ~60 ms means distance isn't your lag.">📶 –</span>
-      <select id="quality" title="Stream quality. Lower = smoother but blurrier.">
-        <option value="fast">⚡ Fast</option><option value="balanced">⚖ Balanced</option><option value="sharp">🔍 Sharp</option>{% if turbo %}<option value="smooth60" title="Twice the frames. Only helps if the game itself runs above 30 FPS; uses more Codespace CPU and Wi-Fi">🏎 60 FPS</option><option value="custom">⚙ Custom</option>{% endif %}
+      <select id="quality" title="Stream preset">{% if not turbo %}
+        <option value="fast">⚡ Fast</option><option value="balanced">⚖ Balanced</option><option value="sharp">🔍 Sharp</option>{% endif %}
       </select>
-      {% if turbo %}<span class="setwrap"><button id="setBtn" onclick="toggleSettings()" title="Choose resolution, frame rate and bandwidth yourself">⚙ Stream</button>
+      {% if plus %}<span class="setwrap"><button id="setBtn" onclick="toggleSettings()" title="Choose resolution, FPS cap and bandwidth yourself">⚙ Customize</button>
       <div id="setPanel" class="setpanel" hidden>
-        <label>Resolution <small>lower = smoother on slow Wi-Fi</small>
-          <select id="sRes"><option value="0x0">Match screen</option><option value="1920x1080">1080p · 1920×1080</option><option value="1600x900">900p · 1600×900</option><option value="1280x720">720p · 1280×720</option><option value="960x540">540p · 960×540</option><option value="854x480">480p · 854×480</option><option value="640x360">360p · 640×360</option></select></label>
-        <label>Frame rate <small>60 only helps fast games</small>
-          <span class="seg" id="sFps"><button data-v="24">24</button><button data-v="30">30</button><button data-v="60">60</button></span></label>
+        <label>Resolution <small>16:9 · lower = smoother on slow Wi-Fi</small>
+          <select id="sRes"><option value="0x0">Match screen</option><option value="2560x1440">1440p · 2560×1440</option><option value="1920x1080">1080p · 1920×1080</option><option value="1600x900">900p · 1600×900</option><option value="1366x768">768p · 1366×768</option><option value="1280x720">720p · 1280×720</option><option value="1024x576">576p · 1024×576</option><option value="960x540">540p · 960×540</option><option value="854x480">480p · 854×480</option><option value="640x360">360p · 640×360</option><option value="426x240">240p · 426×240</option></select>
+          <small id="sResNote"></small></label>
+        <label>FPS cap <b id="sFpsV"></b> <small>above 60 only helps if the game draws that fast</small>
+          <input id="sFps" type="range" min="10" max="144" step="1">
+          <span class="seg" id="sFpsQuick"><button data-v="30">30</button><button data-v="60">60</button><button data-v="90">90</button><button data-v="120">120</button><button data-v="144">144</button></span>
+          <span class="chk"><input type="checkbox" id="sUncap"> <span>Uncapped <small>(as fast as the Codespace can capture, up to 144)</small></span></span></label>
         <label>Bandwidth <b id="sKbpsV"></b> <small>more = sharper, needs faster Wi-Fi</small>
-          <input id="sKbps" type="range" min="500" max="8000" step="250"></label>
+          <input id="sKbps" type="range" min="300" max="12000" step="100"></label>
         <div class="setrow"><button class="primary" onclick="applySettings()">Apply</button><button onclick="resetSettings()">Reset</button><small id="sHint"></small></div>
       </div></span>{% endif %}
       {% if game_mode %}<span class="sens" title="Mouse sensitivity in game mode">🖱 <input id="sens" type="range" min="0.2" max="3" step="0.1" value="1"><span id="sensv">1.0</span></span>{% endif %}
@@ -197,47 +215,78 @@ function reloadScreen(){ $("screen").src = SCREEN_URL; }
 $("quality").onchange = e => { try { localStorage.setItem("preset", e.target.value); } catch {} location.reload(); };
 {% else %}
 // ---------- TURBO: H.264 over WebSocket, decoded with WebCodecs ----------
-// fast = fewer, smaller frames for weak Wi-Fi; sharp = more bandwidth for a crisper picture
-const T_PRESETS = { fast: {fps:24, kbps:1200}, balanced: {fps:30, kbps:2500}, sharp: {fps:30, kbps:5000}, smooth60: {fps:60, kbps:4500} };
-let custom = {w:0, h:0, fps:30, kbps:2500};
-try { custom = Object.assign(custom, JSON.parse(localStorage.getItem("tcustom") || "{}")); } catch {}
-T_PRESETS.custom = custom;
-let preset = "balanced"; try { preset = localStorage.getItem("tpreset") || "balanced"; } catch {}
-if (!T_PRESETS[preset]) preset = "balanced";
+// ---------- Stream presets ----------
+// Turbo = a few simple presets (default 60 FPS). Turbo+ = many presets + full customization.
+const MODE = "{{ mode }}";
+const BASIC = {
+  smooth60: { label: "🏎 Smooth · 60 FPS",     fps: 60, kbps: 4500 },
+  balanced: { label: "⚖ Balanced · 30 FPS",    fps: 30, kbps: 2500 },
+  saver:    { label: "📶 Data saver · 24 FPS",  fps: 24, kbps: 1200 },
+  sharp:    { label: "🔍 Sharp · 30 FPS",       fps: 30, kbps: 5000 },
+};
+const PLUS = {
+  competitive: { label: "🎯 Competitive · 120 FPS 540p", fps: 120, kbps: 6000, w: 960,  h: 540 },
+  uncapped:    { label: "🚀 Uncapped · up to 144 FPS",   fps: 144, kbps: 8000, uncapped: true },
+  hd60:        { label: "📺 HD · 720p 60",               fps: 60,  kbps: 5000, w: 1280, h: 720 },
+  cinematic:   { label: "🎬 Cinematic · 1080p 30",       fps: 30,  kbps: 8000, w: 1920, h: 1080 },
+  lowend:      { label: "🔋 Low-end PC · 480p 30",       fps: 30,  kbps: 1500, w: 854,  h: 480 },
+  slowwifi:    { label: "🐢 Slow Wi-Fi · 360p 24",       fps: 24,  kbps: 700,  w: 640,  h: 360 },
+};
+const DEFAULT_SETTINGS = { w: 0, h: 0, fps: 60, kbps: 4500, uncapped: false };
+const STORE = MODE === "turbo" ? "turbo" : "plus";          // Turbo and Turbo+ remember separately
+let custom = { label: "⚙ Custom", ...DEFAULT_SETTINGS };
+try { Object.assign(custom, JSON.parse(localStorage.getItem("v2custom") || "{}")); } catch {}
+custom.label = "⚙ Custom";
+const T_PRESETS = MODE === "turbo" ? { ...BASIC } : { ...BASIC, ...PLUS, custom };
+let preset = "smooth60"; try { preset = localStorage.getItem("v2preset_" + STORE) || "smooth60"; } catch {}
+if (!T_PRESETS[preset]) preset = "smooth60";
+$("quality").innerHTML = Object.entries(T_PRESETS).map(([k, p]) => `<option value="${k}">${p.label}</option>`).join("");
 $("quality").value = preset;
-$("quality").onchange = e => { try { localStorage.setItem("tpreset", e.target.value); } catch {} preset = e.target.value;
-  if (preset === "custom") { toggleSettings(true); } reloadScreen(); };
-// ---------- ⚙ Stream settings panel ----------
-let sFps = 30;
+$("quality").onchange = e => {
+  preset = e.target.value; try { localStorage.setItem("v2preset_" + STORE, preset); } catch {}
+  if (preset === "custom" && $("setPanel")) toggleSettings(true);
+  reloadScreen();
+};
+{% if plus %}
+// ---------- ⚙ Customize panel (Turbo+) ----------
+function setFps(v){ $("sFps").value = v; $("sFpsV").textContent = $("sUncap").checked ? "Uncapped" : v + " FPS";
+  document.querySelectorAll("#sFpsQuick button").forEach(b => b.classList.toggle("on", !$("sUncap").checked && +b.dataset.v === +v)); showKbps(); }
 function fillSettings(c){
-  $("sRes").value = `${c.w}x${c.h}`; if (!$("sRes").value) $("sRes").value = "0x0";
-  sFps = c.fps; document.querySelectorAll("#sFps button").forEach(b => b.classList.toggle("on", +b.dataset.v === sFps));
-  $("sKbps").value = c.kbps; showKbps();
+  $("sRes").value = `${c.w || 0}x${c.h || 0}`; if (!$("sRes").value) $("sRes").value = "0x0";
+  $("sUncap").checked = !!c.uncapped; $("sFps").disabled = !!c.uncapped;
+  $("sKbps").value = c.kbps; setFps(c.uncapped ? 144 : c.fps);
 }
 function showKbps(){
   const k = +$("sKbps").value; $("sKbpsV").textContent = (k / 1000).toFixed(k < 1000 ? 2 : 1) + " Mbps";
-  const [w] = $("sRes").value.split("x").map(Number);
-  // rough guide: bits needed for a clean picture grow with pixels x frames
-  const need = ((w || 1280) * ((w || 1280) * 9 / 16) * sFps) / 1e6 * 0.1 * 1000;   // ~0.1 bits per pixel looks clean in H.264
-  $("sHint").textContent = k < need * 0.6 ? "⚠ low for this size: may look blocky" : k > need * 2.5 ? "more than needed" : "✓ good match";
+  const [w] = $("sRes").value.split("x").map(Number), f = $("sUncap").checked ? 144 : +$("sFps").value;
+  const need = ((w || 1280) * ((w || 1280) * 9 / 16) * f) / 1e6 * 0.1 * 1000;   // ~0.1 bits per pixel looks clean in H.264
+  $("sHint").textContent = k < need * 0.6 ? "⚠ low for this size/FPS: may look blocky" : k > need * 2.5 ? "more than needed" : "✓ good match";
+  $("sResNote").textContent = (w && screenW && w > screenW) ? `Your screen is ${screenW}×${screenH}: start the site with a bigger SCREEN= to use this` : "";
 }
-document.querySelectorAll("#sFps button").forEach(b => b.onclick = () => { sFps = +b.dataset.v; fillSettings({...readSettings(), fps:sFps}); });
+$("sFps").oninput = e => setFps(e.target.value);
+document.querySelectorAll("#sFpsQuick button").forEach(b => b.onclick = () => { $("sUncap").checked = false; $("sFps").disabled = false; setFps(b.dataset.v); });
+$("sUncap").onchange = e => { $("sFps").disabled = e.target.checked; setFps(e.target.checked ? 144 : 60); };
 $("sKbps").oninput = showKbps; $("sRes").onchange = showKbps;
-function readSettings(){ const [w, h] = $("sRes").value.split("x").map(Number); return {w, h, fps:sFps, kbps:+$("sKbps").value}; }
+function readSettings(){
+  const [w, h] = $("sRes").value.split("x").map(Number), un = $("sUncap").checked;
+  return { w, h, fps: un ? 144 : +$("sFps").value, kbps: +$("sKbps").value, uncapped: un };
+}
 function toggleSettings(open){
   const p = $("setPanel"); p.hidden = open === undefined ? !p.hidden : !open;
   if (!p.hidden) fillSettings(T_PRESETS[preset]);
 }
 function applySettings(){
   Object.assign(custom, readSettings());
-  try { localStorage.setItem("tcustom", JSON.stringify(custom)); localStorage.setItem("tpreset", "custom"); } catch {}
+  try { localStorage.setItem("v2custom", JSON.stringify(custom)); localStorage.setItem("v2preset_" + STORE, "custom"); } catch {}
   preset = "custom"; $("quality").value = "custom"; $("setPanel").hidden = true; reloadScreen();
 }
 function resetSettings(){
-  try { localStorage.removeItem("tcustom"); localStorage.setItem("tpreset", "balanced"); } catch {}
-  Object.assign(custom, {w:0, h:0, fps:30, kbps:2500}); preset = "balanced"; $("quality").value = "balanced"; $("setPanel").hidden = true; reloadScreen();
+  try { localStorage.removeItem("v2custom"); localStorage.setItem("v2preset_" + STORE, "smooth60"); } catch {}
+  Object.assign(custom, DEFAULT_SETTINGS); preset = "smooth60"; $("quality").value = "smooth60"; $("setPanel").hidden = true; reloadScreen();
 }
 document.addEventListener("mousedown", e => { const p = $("setPanel"); if (!p.hidden && !e.target.closest(".setwrap")) p.hidden = true; });
+{% endif %}
+let screenW = 0, screenH = 0;
 const canvas = $("video"), vctx = canvas.getContext("2d", { alpha:false, desynchronized:true });
 let reconnects = 0, retryMs = 300, lastFrameAt = 0;
 // Small keepalive so port forwarding never sees these connections as idle
@@ -249,8 +298,8 @@ let vfps = 30;
 function h264Codec(){
   // H.264 "level" = how many 16x16 blocks per second the decoder must handle
   const mbs = Math.ceil(vw / 16) * Math.ceil(vh / 16) * vfps;
-  const levels = [[108000, "1F"], [216000, "20"], [245760, "28"], [522240, "2A"]];  // 3.1, 3.2, 4.0, 4.2
-  return "avc1.42E0" + (levels.find(([max]) => mbs <= max) || levels[3])[1];
+  const levels = [[108000, "1F"], [216000, "20"], [245760, "28"], [522240, "2A"], [589824, "32"], [983040, "33"], [2073600, "34"]];  // 3.1 ... 5.2
+  return "avc1.42E0" + (levels.find(([max]) => mbs <= max) || levels[levels.length - 1])[1];
 }
 async function pickDecoder(){
   const codec = h264Codec();   // baseline profile
@@ -282,7 +331,7 @@ function reloadScreen(){
     if (typeof ev.data === "string") {
       const m = JSON.parse(ev.data);
       if (m.t === "stats") { gameFps = m.game_fps; return; }
-      if (m.t === "hello") { vw = m.w; vh = m.h; sw = m.sw || m.w; sh = m.sh || m.h; vfps = m.fps; canvas.width = vw; canvas.height = vh; await setupDecoder(); }
+      if (m.t === "hello") { vw = m.w; vh = m.h; sw = m.sw || m.w; sh = m.sh || m.h; screenW = sw; screenH = sh; vfps = m.fps; canvas.width = vw; canvas.height = vh; await setupDecoder(); }
       return;
     }
     if (!decoder || decoder.state !== "configured") return;

@@ -13,6 +13,11 @@ base_graphics() {
     mesa-utils mesa-vulkan-drivers libvulkan1 fonts-liberation xdg-utils
 }
 
+install_terminal() {
+  echo ">>> Installing a terminal app (xterm)"
+  sudo apt-get install -y xterm
+}
+
 install_chrome() {
   echo ">>> Installing Google Chrome"
   curl -fL -o chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
@@ -48,8 +53,9 @@ install_steam() {
 }
 
 sudo apt-get update
-base_graphics
+[ "$APP" = "terminal" ] || base_graphics
 case "$APP" in
+  terminal) install_terminal ;;
   chrome|geforcenow) install_chrome ;;
   minecraft) install_minecraft ;;
   steam) install_steam ;;

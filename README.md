@@ -42,38 +42,35 @@ Be careful with that one: anyone who has the link can then see and control the s
 
 ---
 
-## 🚀 Turbo page (beta)
+## Modes (tabs at the top right)
 
-Click **🚀 Try Turbo (beta)** at the top right. It's the same site, but the screen is a real **H.264
-video stream** instead of VNC screenshots. The classic page stays exactly as it was.
+| Mode | URL | What it is |
+|---|---|---|
+| 🚀 **Turbo** (default) | `/` | H.264 video stream, **60 FPS by default**, 4 simple presets |
+| ⚡ **Turbo+** | `/plus` | Everything adjustable: 10 presets, ⚙ Customize (16:9 resolutions 240p–1440p, FPS cap 10–144 or **Uncapped**, bandwidth up to 12 Mbps) |
+| 🔊 **Turbo+ Audio** (beta) | `/plus/audio` | Turbo+ with the game's sound. Turn the sound system on in the left panel |
+| 🪟 **Classic** | `/classic` | The original VNC page. Fallback if Turbo doesn't work |
 
-- **About 30 FPS vs about 17 on the classic page** (measured with the same 3D animation).
-- **Low input delay:** a keypress shows up on screen in about 21 ms at 30 FPS and 13 ms at 60 FPS,
-  measured on the server itself. Your Wi-Fi's ping (📶) adds to that.
-- **Light on your computer:** your browser hands the video to your computer's video chip (the
-  same one that plays YouTube). The stats bar says **💻 hardware** when that's happening.
-- **The Codespace still does the heavy work** (running the game and encoding the video), and the
-  encoder only runs while a Turbo page is open.
-- **🎮 game FPS meter** in the stats bar: how often the game actually redraws on the Codespace.
-  If 🎮 is lower than 🎞, the *game* is the bottleneck (lower in-game settings or use a bigger
-  Codespace), not the stream.
-- **🔊 Audio mode (beta)** is a separate page: click **🔊 Try Audio mode (beta)** on the Turbo page
-  (or open `/turbo/audio`). The sound system is **off by default**, so plain Turbo doesn't pay its CPU
-  cost. On the Audio page, turn the sound system on in the left panel, then click **🔊 Sound**.
-  Games started *after* turning it on can be heard. About 120–180 ms from game to speakers.
-  To have it on from the start: `SOUND=1 bash start-exe.sh`.
-- **⚠ reconnects** appears in the stats bar if the stream had to reconnect. It should stay at 0;
-  if it climbs, your network or the Codespace is dropping connections.
-- **⚙ Stream** button: pick your own resolution (16:9 only: 360p to 1080p), frame rate (24/30/60) and
-  bandwidth. The hint tells you if the bandwidth fits the size, and your choice is remembered.
-  The stream never goes bigger than the real screen (`SCREEN=...` when starting the site).
-- **🏎 60 FPS** (optional, in the quality menu): twice the frames and slightly less delay. It only helps
-  when the game itself runs above 30 FPS (2D games, Doom, menus), and it needs about 4.5 Mbps of Wi-Fi.
-  Balanced (30 FPS) stays the default.
-- **If your Wi-Fi can't keep up,** it skips ahead to the newest frame instead of falling further
-  behind. Pick ⚡ Fast for weak connections.
-- **Needs** Chrome or Edge 94+ and `ffmpeg` (`sudo apt-get install -y ffmpeg`, already in the devcontainer).
-- Mouse and keyboard work directly on the video. Click it first, then type. 🎮 Game mode works too.
+Measured on a 2-core test machine with a 3D animation: 60, 120 and 144 FPS all arrive in full
+(encoder ~14% of one core at 60, ~24% at 120–144); key-to-screen ~15 ms at 60 FPS.
+
+- **Uncapped** captures as fast as the Codespace can, up to 144 FPS. Above 60 only helps if the game
+  itself draws that fast (watch 🎮) and your screen refreshes that fast.
+- The stream can't be sharper than the virtual screen: for 1080p/1440p, start with
+  `SCREEN=1920x1080 bash start-exe.sh` (costs more CPU to draw).
+- Mouse/keyboard work directly on the video; 🎮 Game mode locks the mouse for 3D games.
+- If your Wi-Fi can't keep up, the stream skips ahead instead of lagging further behind.
+- **🎮 game FPS meter**: if 🎮 is lower than 🎞, the *game* is the bottleneck, not the stream.
+- **⚠ reconnects** appears in the stats bar if the stream had to reconnect.
+- **🔊 Sound** (Turbo+ Audio): turn the sound system on, *then* start games so they find the speaker.
+  About 120–180 ms from game to speakers. `SOUND=1 bash start-exe.sh` turns it on at launch.
+
+## 🖥 Terminal app
+
+Apps panel → **Terminal** opens a normal Linux command line on the game screen. Extra commands:
+- `apps` lists easy installs (games, Chrome, Minecraft, Steam, VLC, GIMP…)
+- `install minetest` installs one; `install <any-ubuntu-package>` works too
+- then type the name to start it, e.g. `minetest &`
 
 ## ⏸ Codespace stopping by itself
 

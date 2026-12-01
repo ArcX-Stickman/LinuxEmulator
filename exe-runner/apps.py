@@ -17,6 +17,8 @@ LOG_DIR = Path("/tmp/app-installs")
 LOG_DIR.mkdir(exist_ok=True)
 
 APPS = {
+    "terminal":   {"name": "Terminal", "icon": "🖥", "install": "terminal",
+                   "note": "Linux command line on the game screen. Type 'apps' for easy installs."},
     "geforcenow": {"name": "GeForce NOW", "icon": "🟩", "install": "chrome",
                    "note": "Cloud gaming in Chrome. Streams a stream, so expect lag."},
     "chrome":     {"name": "Chrome", "icon": "🌐", "install": "chrome",
@@ -40,6 +42,8 @@ def _first(*paths):
 def binary(app_id):
     if app_id in ("chrome", "geforcenow"):
         return _first("google-chrome", "google-chrome-stable")
+    if app_id == "terminal":
+        return _first("xterm")
     if app_id == "minecraft":
         return _first("minecraft-launcher", "~/.minecraft/launcher/minecraft-launcher",
                       "~/minecraft-launcher/minecraft-launcher")
@@ -74,6 +78,9 @@ def command(app_id, no_sandbox=False):
         else:
             cmd.append("https://www.google.com")
         return cmd
+    if app_id == "terminal":
+        return [exe, "-fa", "Monospace", "-fs", "13", "-geometry", "100x30+40+40", "-T", "Terminal",
+                "-bg", "#0e1117", "-fg", "#e6edf3", "-e", "bash", "--rcfile", str(ROOT / "scripts" / "terminal-rc.sh"), "-i"]
     return [exe]
 
 
@@ -127,7 +134,7 @@ class Apps:
 
     # ---------- launch / stop ----------
     def launch(self, app_id):
-        if app_id in self.procs and self.procs[app_id].poll() is None:
+        if app_id in self.procs and self.procs[app_id].poll() is None and app_id != "terminal":
             return "already running"
         cmd = command(app_id)
         if not cmd:

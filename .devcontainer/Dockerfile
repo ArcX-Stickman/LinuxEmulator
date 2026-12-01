@@ -3,7 +3,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Wine (32+64 bit) for .exe, a virtual screen + browser streaming, Java for the Android SDK tools
 RUN dpkg --add-architecture i386 && apt-get update && apt-get install -y --no-install-recommends \
       wine wine64 wine32:i386 ffmpeg pulseaudio pulseaudio-utils \
-      xvfb x11vnc novnc websockify fluxbox xdotool \
+      xvfb x11vnc novnc websockify fluxbox xdotool xterm \
       fonts-dejavu fonts-liberation \
       python3 python3-flask python3-xlib python3-pip \
       libgl1-mesa-dri libglx-mesa0 libopengl0 libegl1 mesa-utils mesa-vulkan-drivers libvulkan1 \
