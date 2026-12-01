@@ -162,7 +162,7 @@ it run in a Chrome tab through noVNC. Upload, launch, stop, delete, and the zip-
   - ⚠️ Simple 3D or Unity games: they might run, slowly
   - ❌ Modern DirectX 11/12 games: unplayable or won't start
 - ❌ **Games with anti-cheat** (Valorant, Fortnite and similar) won't run. Those block Wine on purpose.
-- 🔊 **Sound works on the Turbo page** (see below). The Classic page has no sound.
+- 🔊 **Sound works in Turbo+ Audio mode** (see Modes above). The other modes have no sound.
 - ⚠️ **First-person games** that lock the mouse behave badly over VNC.
 - 🔍 Look up your game on the [WineHQ AppDB](https://appdb.winehq.org) to see if it works with Wine.
 - Games made with .NET or XNA may ask to install *Wine Mono* the first time. Click Install in the game screen.
