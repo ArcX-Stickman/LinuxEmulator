@@ -345,6 +345,22 @@ def apps_action(action):
     return jsonify(ok=True)
 
 
+# ---------- clipboard: copy/paste between the Linux screen and your computer ----------
+@app.route("/api/clipboard", methods=["GET", "POST"])
+def clipboard():
+    if not shutil.which("xclip"):
+        return jsonify(error="Clipboard needs xclip: sudo apt-get install -y xclip"), 400
+    env = dict(os.environ, DISPLAY=DISPLAY)
+    if request.method == "GET":     # Linux -> your computer
+        r = subprocess.run(["xclip", "-o", "-selection", "clipboard"], env=env, capture_output=True, timeout=5)
+        return jsonify(text=r.stdout.decode(errors="replace"))
+    text = (request.json or {}).get("text", "")   # your computer -> Linux
+    p = subprocess.Popen(["xclip", "-i", "-selection", "clipboard"], env=env, stdin=subprocess.PIPE,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    p.communicate(text.encode(), timeout=5)
+    return jsonify(ok=True)
+
+
 @app.route("/api/ping")
 def ping():
     return jsonify(ok=True)
